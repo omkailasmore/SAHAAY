@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAHAAY — Intelligent Safety System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --rose:#C8526B;--rose-dim:rgba(200,82,107,0.10);--rose-glow:rgba(200,82,107,0.30);
+  --blush:#E8A0B0;--blush2:#F2C4CE;--petal:#FAE8EC;
+  --mauve:#9B6B7D;--lavender:#C4A8C0;--sage:#8FAF9F;
+  --pearl:#FDF6F8;--cream:#FBF0F3;
+  --bg:#FAF3F5;--bg2:#F5EBF0;
+  --surface:rgba(255,255,255,0.72);--border:rgba(200,82,107,0.12);
+  --border-r:rgba(200,82,107,0.28);--text:#2D1B22;--muted:#8B6A75;--muted2:#B8929E;
+  --serif:'Cormorant Garamond',serif;--display:'Playfair Display',serif;--body:'DM Sans',sans-serif;
+  --shadow:0 8px 40px rgba(200,82,107,0.10);
+}
+html{scroll-behavior:auto}
+body{font-family:var(--body);background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none}
+
+/* CUSTOM CURSOR */
+#cw{position:fixed;top:0;left:0;pointer-events:none;z-index:99999}
+#cd{position:absolute;width:7px;height:7px;background:var(--rose);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 12px var(--rose-glow),0 0 24px rgba(200,82,107,0.2)}
+#cr{position:absolute;width:34px;height:34px;border:1.5px solid var(--rose);border-radius:50%;transform:translate(-50%,-50%);opacity:0.5;transition:width .25s,height .25s,opacity .25s,border-color .25s}
+body.ch #cr{width:50px;height:50px;opacity:0.8;border-color:var(--blush)}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--pearl);z-index:9000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;transition:opacity 1s ease}
+#loader.out{opacity:0;pointer-events:none}
+.lb-wrap{width:200px;height:1.5px;background:rgba(200,82,107,0.15);overflow:hidden;border-radius:2px}
+.lb{height:100%;background:linear-gradient(90deg,var(--blush2),var(--rose));width:0%;border-radius:2px;box-shadow:0 0 12px var(--rose-glow)}
+.lt{font-family:var(--body);font-size:11px;color:var(--muted2);letter-spacing:3px;font-weight:300}
+.llogo{font-family:var(--display);font-size:42px;font-weight:900;color:var(--rose);letter-spacing:4px;margin-bottom:8px}
+
+/* THREE.JS CANVAS */
+#three-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* GRAIN overlay */
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.022;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:22px 64px;display:flex;align-items:center;justify-content:space-between;transition:all .4s ease}
+nav.scrolled{background:rgba(250,243,245,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:16px 64px}
+.nl{font-family:var(--display);font-size:20px;font-weight:900;letter-spacing:5px;color:var(--rose)}
+.ns{font-family:var(--body);font-size:11px;color:var(--sage);letter-spacing:2px;display:flex;align-items:center;gap:8px;font-weight:400}
+.sd{width:5px;height:5px;background:var(--sage);border-radius:50%;animation:bk 2s ease-in-out infinite}
+@keyframes bk{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(0.7)}}
+
+/* SECTIONS */
+section{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:120px 64px 90px}
+.inn{max-width:1120px;width:100%}
+.stag{font-family:var(--body);font-size:10px;color:var(--rose);letter-spacing:5px;margin-bottom:16px;font-weight:500;text-transform:uppercase}
+.sh2{font-family:var(--display);font-size:clamp(36px,5vw,64px);font-weight:900;letter-spacing:-0.5px;margin-bottom:60px;line-height:1.08;color:var(--text)}
+.sh2 em{font-style:italic;color:var(--rose);font-family:var(--display)}
+
+/* S1 HERO */
+#s1{background:transparent}
+.he{font-family:var(--body);font-size:10px;color:var(--muted2);letter-spacing:5px;margin-bottom:30px;opacity:0;font-weight:300}
+.hh{font-family:var(--display);font-size:clamp(52px,8.5vw,112px);font-weight:900;line-height:.95;letter-spacing:-2px;margin-bottom:40px;opacity:0;transform:translateY(60px);color:var(--text)}
+.hh em{font-style:italic;color:var(--rose);font-weight:400}
+.hd{font-size:18px;color:var(--muted);max-width:520px;line-height:1.85;margin-bottom:60px;font-weight:300;opacity:0;transform:translateY(30px)}
+.hm{display:flex;gap:48px;flex-wrap:wrap;opacity:0;transform:translateY(24px)}
+.hmi{position:relative;padding-left:20px}
+.hmi::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:1.5px;background:linear-gradient(180deg,var(--blush2),var(--rose))}
+.hmn{font-family:var(--display);font-size:36px;font-weight:900;line-height:1;color:var(--text)}
+.hml{font-size:10px;color:var(--muted2);letter-spacing:2px;margin-top:5px;font-weight:400}
+.sclhint{position:absolute;bottom:40px;left:64px;font-family:var(--body);font-size:10px;color:var(--muted2);letter-spacing:3px;display:flex;align-items:center;gap:12px;opacity:0;animation:fi 1s ease 3s forwards;font-weight:300}
+.sln{width:36px;height:1px;background:linear-gradient(90deg,transparent,var(--muted2))}
+@keyframes fi{to{opacity:1}}
+
+/* S2 PROBLEM */
+#s2{background:var(--bg2)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:40px}
+.pc{padding:40px;background:var(--surface);border:1px solid var(--border);border-radius:16px;position:relative;overflow:hidden;opacity:0;transform:translateY(50px);backdrop-filter:blur(8px);transition:transform .3s,box-shadow .3s}
+.pc:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.pc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blush2),var(--rose),transparent)}
+.pn{font-family:var(--display);font-size:70px;font-weight:900;color:var(--rose);line-height:1;margin-bottom:12px;display:block;opacity:0.85}
+.pc h3{font-size:17px;font-weight:500;margin-bottom:10px;letter-spacing:0.3px;color:var(--text)}
+.pc p{font-size:14px;color:var(--muted);line-height:1.75}
+.pst{padding:40px;background:linear-gradient(135deg,rgba(200,82,107,0.06),rgba(196,168,192,0.08));border:1px solid var(--border-r);border-radius:16px;font-family:var(--serif);font-size:17px;line-height:2;color:var(--text);opacity:0;transform:translateY(28px);position:relative;font-style:italic}
+.pst::before{content:'"';font-size:100px;color:var(--blush2);opacity:0.4;position:absolute;top:-10px;left:24px;font-family:var(--display);line-height:1}
+
+/* S3 FAIL */
+#s3{background:var(--bg)}
+.flayout{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.fsteps{display:flex;flex-direction:column;gap:12px;margin-top:32px}
+.fs{display:flex;align-items:flex-start;gap:20px;padding:20px 24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;opacity:0;transform:translateX(-50px);backdrop-filter:blur(8px);transition:box-shadow .3s}
+.fs.bad{border-color:rgba(200,82,107,0.35);background:rgba(200,82,107,0.06)}
+.fsn{font-family:var(--display);font-size:24px;font-weight:900;color:var(--rose);min-width:38px;line-height:1.2}
+.fs p{font-size:13px;color:var(--muted);line-height:1.6}
+.fs strong{display:block;color:var(--text);font-size:15px;font-weight:500;margin-bottom:3px}
+.phv{position:relative;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.85) rotateY(12deg)}
+.phb{width:200px;height:410px;background:linear-gradient(160deg,#fff5f7,#fce8ed);border-radius:36px;border:6px solid #ecd0d8;box-shadow:0 40px 80px rgba(200,82,107,.15),0 0 0 1px rgba(255,255,255,.8),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;animation:ps .35s ease-in-out infinite}
+@keyframes ps{0%,100%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(-3px,-1px) rotate(-1.2deg)}75%{transform:translate(3px,1px) rotate(1.2deg)}}
+.xrow{display:flex;gap:12px;margin-bottom:20px}
+.xm{font-size:40px;animation:xp .35s ease backwards}
+.xm:nth-child(1){animation-delay:.2s}.xm:nth-child(2){animation-delay:.5s}.xm:nth-child(3){animation-delay:.8s}
+@keyframes xp{from{opacity:0;transform:scale(0) rotate(180deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.pft{font-family:var(--serif);font-size:13px;color:var(--muted);letter-spacing:0.3px;text-align:center;padding:0 18px;line-height:1.8;font-style:italic}
+
+/* S4 ENTER SAHAAY */
+#s4{background:var(--bg2);text-align:center}
+.bletters{font-family:var(--display);font-size:clamp(70px,13vw,176px);font-weight:900;letter-spacing:10px;line-height:1;display:flex;justify-content:center;gap:2px;margin-bottom:32px}
+.bl{display:inline-block;color:var(--text);opacity:0;transform:translateY(80px);position:relative}
+.bl::after{content:attr(data-l);position:absolute;inset:0;color:var(--rose);opacity:0;animation:lf 9s ease-in-out infinite}
+.bl:nth-child(1)::after{animation-delay:1s}.bl:nth-child(2)::after{animation-delay:2.5s}.bl:nth-child(3)::after{animation-delay:.7s}.bl:nth-child(4)::after{animation-delay:3.8s}.bl:nth-child(5)::after{animation-delay:1.9s}.bl:nth-child(6)::after{animation-delay:3.1s}
+@keyframes lf{0%,94%{opacity:0}96%,97%{opacity:1}99%,100%{opacity:0}}
+.bsub{font-family:var(--body);font-size:12px;letter-spacing:6px;color:var(--muted2);margin-bottom:56px;opacity:0;font-weight:300}
+.bmean{display:flex;justify-content:center;flex-wrap:wrap;max-width:720px;margin:0 auto 56px;opacity:0;gap:0}
+.bmi{padding:14px 26px;border:1px solid var(--border);font-size:12px;color:var(--muted);font-family:var(--body);border-right:none;font-weight:300}
+.bmi:last-child{border-right:1px solid var(--border)}
+.bmi strong{display:block;color:var(--rose);font-size:20px;font-family:var(--display);font-weight:900;letter-spacing:1px;margin-bottom:3px}
+.bdesc{font-family:var(--serif);font-size:19px;color:var(--muted);max-width:620px;margin:0 auto;line-height:1.9;opacity:0;font-style:italic}
+
+/* S5 SIGNALS */
+#s5{background:var(--bg)}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:56px}
+.sc{padding:34px 22px;background:var(--surface);border:1px solid var(--border);border-radius:16px;text-align:center;position:relative;overflow:hidden;transition:border-color .35s,box-shadow .35s,transform .35s;cursor:default;opacity:0;transform:translateY(40px);backdrop-filter:blur(8px)}
+.sc:hover{border-color:rgba(200,82,107,0.3);box-shadow:var(--shadow);transform:translateY(-4px)}
+.si{font-size:34px;margin-bottom:16px;display:block}
+.sn{font-family:var(--body);font-size:12px;font-weight:600;letter-spacing:3px;margin-bottom:12px;color:var(--text)}
+.sd2{font-size:13px;color:var(--muted);line-height:1.75;font-weight:300}
+.sbadge{display:inline-block;margin-top:16px;padding:4px 12px;background:var(--rose-dim);border:1px solid rgba(200,82,107,0.2);border-radius:20px;font-family:var(--body);font-size:9px;color:var(--rose);letter-spacing:1.5px;font-weight:500}
+.hflow{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;opacity:0;transform:translateY(28px);backdrop-filter:blur(8px)}
+.hfs{padding:40px 30px;border-right:1px solid var(--border)}.hfs:last-child{border-right:none}
+.hfn{font-family:var(--display);font-size:64px;font-weight:900;color:rgba(200,82,107,0.08);line-height:1;margin-bottom:16px}
+.hfs h3{font-size:16px;font-weight:600;letter-spacing:2px;margin-bottom:10px;color:var(--text)}
+.hfs p{font-size:13px;color:var(--muted);line-height:1.75;font-weight:300}
+
+/* S6 DETECTION */
+#s6{background:var(--bg2)}
+.dlayout{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.dl{opacity:0;transform:translateX(-60px)}
+.dr{opacity:0;transform:translateX(60px)}
+.ahud{background:rgba(255,255,255,0.8);border:1px solid var(--border);border-radius:20px;padding:32px;position:relative;overflow:hidden;backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+.ahud::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(200,82,107,0.03),transparent);animation:scan 4s ease-in-out infinite}
+@keyframes scan{to{left:100%}}
+.htop{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.hlbl{font-size:10px;color:var(--muted2);letter-spacing:3px;font-weight:300}
+.halt{font-size:10px;color:var(--rose);letter-spacing:2px;animation:bk 1s ease-in-out infinite;font-weight:500}
+.fr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid rgba(200,82,107,0.06);font-size:12px;font-weight:300}
+.fr:last-of-type{border-bottom:none}
+.fk{color:var(--muted2);min-width:110px;font-size:11px;letter-spacing:1px}
+.fbw{flex:1;height:4px;background:rgba(200,82,107,0.08);border-radius:4px;overflow:hidden}
+.fb{height:100%;background:linear-gradient(90deg,var(--blush2),var(--rose));border-radius:4px;animation:bf 2s ease forwards}
+@keyframes bf{from{width:0%}}
+.fst{font-size:9px;padding:3px 9px;border-radius:20px;letter-spacing:1px;font-weight:500}
+.fsa{background:var(--rose-dim);color:var(--rose);border:1px solid rgba(200,82,107,0.22)}
+.fso{background:rgba(143,175,159,0.15);color:var(--sage);border:1px solid rgba(143,175,159,0.3)}
+.tscore{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.tslbl{font-size:10px;color:var(--muted2);letter-spacing:2px;font-weight:300}
+.tsn{font-family:var(--display);font-size:48px;font-weight:900;color:var(--rose)}.tsp{font-size:20px;color:var(--rose)}
+.dc p{font-size:16px;color:var(--muted);line-height:1.9;margin-bottom:24px;font-weight:300}
+.dc strong{color:var(--text);font-weight:500}
+.dcode{font-family:var(--body);font-size:12px;color:var(--rose);letter-spacing:0.5px;border:1px solid var(--border);padding:20px;border-radius:12px;line-height:2;margin-top:8px;background:var(--rose-dim);font-weight:400}
+
+/* S7 TIMELINE */
+#s7{background:var(--bg)}
+.tlwrap{position:relative;margin-top:16px}
+.tlline{position:absolute;left:118px;top:0;bottom:0;width:1.5px;background:linear-gradient(180deg,transparent,var(--blush2) 8%,var(--rose) 92%,transparent)}
+.tli{display:flex;gap:44px;margin-bottom:44px;align-items:flex-start;opacity:0;transform:translateX(60px)}
+.tlt{min-width:98px;text-align:right;font-family:var(--display);font-size:18px;font-weight:700;color:var(--rose);padding-top:20px}
+.tldw{padding-top:22px}
+.tldot{width:12px;height:12px;background:var(--rose);border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 3px rgba(200,82,107,0.2),0 0 14px rgba(200,82,107,0.3);position:relative;z-index:2}
+.tlcard{flex:1;padding:28px 32px;background:var(--surface);border:1px solid var(--border);border-radius:16px;transition:border-color .3s,box-shadow .3s,transform .3s;backdrop-filter:blur(8px)}
+.tlcard:hover{border-color:rgba(200,82,107,0.3);box-shadow:var(--shadow);transform:translateX(5px)}
+.tlcard h3{font-size:17px;font-weight:600;letter-spacing:0.3px;margin-bottom:8px;color:var(--text)}
+.tlcard p{font-size:13px;color:var(--muted);line-height:1.75;font-weight:300}
+.tlb{display:inline-block;margin-top:12px;padding:4px 14px;font-family:var(--body);font-size:9px;letter-spacing:2px;border-radius:20px;font-weight:500}
+.tb1{background:rgba(196,168,192,0.15);color:var(--lavender);border:1px solid rgba(196,168,192,0.35)}
+.tb2{background:rgba(143,175,159,0.12);color:var(--sage);border:1px solid rgba(143,175,159,0.3)}
+.tb3{background:var(--rose-dim);color:var(--rose);border:1px solid rgba(200,82,107,0.22)}
+
+/* S8 PRIVACY */
+#s8{background:var(--bg2)}
+.pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.pl{opacity:0;transform:translateY(50px)}.pr{opacity:0;transform:translateY(50px)}
+.pp{padding:36px;background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:18px;backdrop-filter:blur(8px);transition:box-shadow .3s}
+.pp:hover{box-shadow:var(--shadow)}
+.ppic{font-size:36px;display:block;margin-bottom:20px}
+.pp h3{font-size:16px;font-weight:600;letter-spacing:1px;margin-bottom:12px;color:var(--text)}
+.pp p{font-size:14px;color:var(--muted);line-height:1.75;font-weight:300}
+.wv{display:flex;align-items:flex-end;gap:5px;height:48px;margin-top:20px}
+.wb{flex:1;background:linear-gradient(180deg,var(--blush2),var(--rose));border-radius:4px 4px 0 0;opacity:0.5;animation:wva 1.2s ease-in-out infinite alternate}
+.wb:nth-child(odd){animation-duration:.9s}.wb:nth-child(3n){animation-duration:1.4s;opacity:.28}
+@keyframes wva{from{transform:scaleY(.12)}to{transform:scaleY(1)}}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border);font-size:13px;font-weight:300}
+.trow:first-child{border-top:1px solid var(--border)}
+.tn{font-family:var(--body);font-size:11px;color:var(--text);letter-spacing:1.5px;font-weight:500}
+.tsp2{font-size:11px;color:var(--muted2)}
+.tst{font-family:var(--body);font-size:9px;padding:3px 10px;background:rgba(143,175,159,0.12);color:var(--sage);border:1px solid rgba(143,175,159,0.3);border-radius:20px;letter-spacing:1px;font-weight:500}
+
+/* S9 IMPACT */
+#s9{background:var(--bg)}
+.igrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:48px}
+.ic{padding:40px 32px;background:var(--surface);border:1px solid var(--border);border-radius:16px;opacity:0;transform:translateY(40px);position:relative;overflow:hidden;backdrop-filter:blur(8px);transition:box-shadow .3s,transform .3s}
+.ic:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.ic::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--blush2),var(--rose),transparent)}
+.bign{font-family:var(--display);font-size:56px;font-weight:900;color:var(--text);line-height:1;margin-bottom:10px}
+.bign span{color:var(--rose)}
+.ic h3{font-size:14px;font-weight:600;letter-spacing:1px;margin-bottom:8px;color:var(--text)}
+.ic p{font-size:13px;color:var(--muted);line-height:1.7;font-weight:300}
+.sban{padding:48px;background:linear-gradient(135deg,rgba(200,82,107,0.07),rgba(196,168,192,0.10));border:1px solid rgba(200,82,107,0.18);border-radius:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:36px;opacity:0;transform:translateY(28px)}
+.sbi{text-align:center}
+.sbn{font-family:var(--display);font-size:48px;font-weight:900;color:var(--rose);line-height:1;margin-bottom:8px}
+.sbl{font-family:var(--body);font-size:10px;color:var(--muted2);letter-spacing:2px;line-height:1.9;font-weight:400}
+
+/* S10 CTA */
+#s10{background:var(--bg2);text-align:center;background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(200,82,107,0.06),var(--bg2))}
+.cpre{font-family:var(--body);font-size:10px;color:var(--muted2);letter-spacing:5px;margin-bottom:28px;opacity:0;font-weight:300}
+.ch1{font-family:var(--display);font-size:clamp(48px,8vw,96px);font-weight:900;line-height:.98;margin-bottom:28px;opacity:0;transform:translateY(50px);color:var(--text)}
+.ch1 em{font-style:italic;color:var(--rose);font-weight:400}
+.cp{font-family:var(--serif);font-size:19px;color:var(--muted);max-width:480px;margin:0 auto 56px;line-height:1.85;opacity:0;font-style:italic}
+.cbtn{display:inline-block;padding:20px 72px;font-family:var(--body);font-size:11px;letter-spacing:4px;color:var(--pearl);border:none;background:linear-gradient(135deg,var(--rose),var(--mauve));border-radius:60px;cursor:none;position:relative;overflow:hidden;transition:box-shadow .35s,transform .2s;opacity:0;font-weight:500}
+.cbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--mauve),var(--rose));opacity:0;transition:opacity .35s}
+.cbtn:hover{box-shadow:0 16px 48px rgba(200,82,107,0.35);transform:translateY(-2px)}
+.cbtn:hover::before{opacity:1}
+.cbtn span{position:relative;z-index:1}
+
+/* FOOTER */
+footer{position:relative;z-index:2;padding:72px 64px 52px;border-top:1px solid var(--border);background:var(--bg)}
+.fg{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:52px;margin-bottom:52px}
+.fbrand .nl{font-size:24px;display:block;margin-bottom:12px}
+.fbrand p{font-size:14px;color:var(--muted);line-height:1.75;max-width:260px;font-weight:300}
+.fcol h4{font-family:var(--body);font-size:9px;letter-spacing:4px;color:var(--rose);margin-bottom:20px;font-weight:600}
+.tm{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.tm:last-child{border-bottom:none}
+.tma{width:32px;height:32px;background:var(--rose-dim);border:1px solid rgba(200,82,107,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--display);font-weight:700;color:var(--rose);flex-shrink:0}
+.tmn{font-size:13px;font-weight:500;color:var(--text)}
+.tmn.hi{color:var(--rose)}
+.tmr{font-family:var(--body);font-size:9px;color:var(--muted2);letter-spacing:1.5px;margin-top:2px;font-weight:300}
+.fbot{max-width:1120px;margin:0 auto;padding-top:28px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-family:var(--body);font-size:10px;color:var(--muted2);letter-spacing:2px;font-weight:300}
+.fbot span{color:var(--rose)}
+
+@media(max-width:900px){
+  section{padding:100px 24px 80px}
+  nav,nav.scrolled{padding:16px 24px}
+  .pgrid,.flayout,.dlayout,.pgrid2,.fg{grid-template-columns:1fr}
+  .sgrid{grid-template-columns:1fr 1fr}
+  .hflow{grid-template-columns:1fr}.hfs{border-right:none;border-bottom:1px solid var(--border)}
+  .igrid{grid-template-columns:1fr}.sban{grid-template-columns:1fr;gap:20px}
+  .tlline{left:58px}.tlt{min-width:48px;font-size:15px}
+  .hm{gap:24px}
+  .fbot{flex-direction:column;gap:10px;text-align:center}
+  .bmi{border-right:1px solid var(--border)!important}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cw"><div id="cd"></div><div id="cr"></div></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div style="text-align:center">
+    <div class="llogo">SAHAAY</div>
+    <div class="lb-wrap"><div class="lb" id="lb"></div></div>
+    <p class="lt" id="lt" style="margin-top:14px">INITIALISING</p>
+  </div>
+</div>
+
+<!-- THREE.JS 3D CANVAS -->
+<canvas id="three-canvas"></canvas>
+<div id="grain"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nl">SAHAAY</div>
+  <div class="ns"><div class="sd"></div>SYSTEM ACTIVE</div>
+</nav>
+
+<!-- S1 HERO -->
+<section id="s1">
+  <div class="inn">
+    <p class="he" id="he">// SAHAAY — INTELLIGENT SAFETY SYSTEM v1.0</p>
+    <h1 class="hh" id="hh">When panic<br>freezes you,<br><em>we don't.</em></h1>
+    <p class="hd" id="hd">An AI-powered passive emergency detection system for ride-sharing passengers. No button to press. No steps to remember. Sahaay detects — and acts — automatically.</p>
+    <div class="hm" id="hm">
+      <div class="hmi"><div class="hmn">100+</div><div class="hml">SURVEY RESPONDENTS</div></div>
+      <div class="hmi"><div class="hmn">4</div><div class="hml">PASSIVE SIGNALS</div></div>
+      <div class="hmi"><div class="hmn">0</div><div class="hml">MANUAL STEPS NEEDED</div></div>
+      <div class="hmi"><div class="hmn">&lt;800ms</div><div class="hml">DETECTION LATENCY</div></div>
+    </div>
+  </div>
+  <div class="sclhint"><div class="sln"></div>SCROLL TO EXPLORE</div>
+</section>
+
+<!-- S2 PROBLEM -->
+<section id="s2">
+  <div class="inn">
+    <p class="stag">01 / THE PROBLEM</p>
+    <h2 class="sh2">Manual SOS <em>doesn't work</em><br>under duress.</h2>
+    <div class="pgrid">
+      <div class="pc" id="pc1"><span class="pn">70%</span><h3>Freeze Response</h3><p>Of victims experience a physiological freeze response during attacks — making voluntary action impossible regardless of intent or training.</p></div>
+      <div class="pc" id="pc2"><span class="pn">4–7</span><h3>Steps to SOS</h3><p>Unlocking, opening the app, and pressing a panic button requires 4–7 deliberate steps. Under acute stress, fine motor control breaks at step one.</p></div>
+      <div class="pc" id="pc3"><span class="pn">3–10s</span><h3>Phone Seizure Window</h3><p>Attackers seize a victim's phone within the first 3–10 seconds. Every current SOS solution becomes physically unreachable in that window.</p></div>
+      <div class="pc" id="pc4"><span class="pn">68%</span><h3>Feel Unsafe Riding</h3><p>In our primary survey of 100+ respondents, 68% of women reported feeling unsafe or anxious during ride-sharing trips — especially late at night in urban India.</p></div>
+    </div>
+    <div class="pst" id="pst"><span style="padding-left:40px;display:block">The core failure is not awareness — it is physical and cognitive incapacitation under threat. Any solution requiring deliberate user action will fail at the exact moment it is needed most.</span></div>
+  </div>
+</section>
+
+<!-- S3 FAIL -->
+<section id="s3">
+  <div class="inn">
+    <p class="stag">02 / WHY CURRENT SOLUTIONS FAIL</p>
+    <h2 class="sh2">The panic button<br><em>is a myth.</em></h2>
+    <div class="flayout">
+      <div>
+        <p style="font-size:16px;color:var(--muted);line-height:1.85;margin-bottom:28px;font-weight:300">Every major ride-sharing app ships with a panic button. None of them account for the neuroscience of fear. Here's what must happen for SOS to work:</p>
+        <div class="fsteps">
+          <div class="fs" id="fs1"><div class="fsn">1</div><div><strong>Unlock phone</strong><p>Requires fine motor control — the first capability lost during an adrenaline surge</p></div></div>
+          <div class="fs" id="fs2"><div class="fsn">2</div><div><strong>Open ride-sharing app</strong><p>3–4 taps under cognitive overload. Muscle memory collapses.</p></div></div>
+          <div class="fs" id="fs3"><div class="fsn">3</div><div><strong>Navigate to safety feature</strong><p>Buried 2–3 screens deep in Uber, Ola, and Rapido interfaces</p></div></div>
+          <div class="fs bad" id="fs4"><div class="fsn" style="color:var(--rose)">✕</div><div><strong style="color:var(--rose)">Phone already seized</strong><p>The attacker takes the phone before you reach step 4. Game over.</p></div></div>
+        </div>
+      </div>
+      <div class="phv" id="phv">
+        <div class="phb">
+          <div class="xrow"><span class="xm">💔</span><span class="xm">📵</span><span class="xm">⚠️</span></div>
+          <p class="pft">She couldn't reach it.<br>It was already too late.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S4 ENTER SAHAAY -->
+<section id="s4">
+  <div class="inn" style="text-align:center">
+    <p class="stag" style="text-align:center;margin-bottom:48px">03 / THE SOLUTION</p>
+    <div class="bletters" id="bel">
+      <span class="bl" data-l="S">S</span><span class="bl" data-l="A">A</span>
+      <span class="bl" data-l="H">H</span><span class="bl" data-l="A">A</span>
+      <span class="bl" data-l="A">A</span><span class="bl" data-l="Y">Y</span>
+    </div>
+    <p class="bsub" id="bsub">AUTOMATIC · INTELLIGENT · ALWAYS WATCHING</p>
+    <div class="bmean" id="bmean">
+      <div class="bmi"><strong>S</strong>afe</div>
+      <div class="bmi"><strong>A</strong>utomated</div>
+      <div class="bmi"><strong>H</strong>azard</div>
+      <div class="bmi"><strong>A</strong>wareness</div>
+      <div class="bmi"><strong>A</strong>lgorithm</div>
+      <div class="bmi"><strong>Y</strong>ielding aid</div>
+    </div>
+    <p class="bdesc" id="bdesc">Sahaay is a passive, multi-signal emergency detection system that monitors behavioral, acoustic, motion, and location data — triggering a graduated response without requiring any action from the passenger.</p>
+  </div>
+</section>
+
+<!-- S5 HOW IT WORKS -->
+<section id="s5">
+  <div class="inn">
+    <p class="stag">04 / HOW IT WORKS</p>
+    <h2 class="sh2">Four signals.<br><em>One decision.</em></h2>
+    <div class="sgrid">
+      <div class="sc" id="sg1"><span class="si">📡</span><div class="sn">G-MOTION</div><p class="sd2">Accelerometer + gyroscope data analyzed for erratic movement, impact patterns, and struggle-like motion profiles. Sudden stop followed by violent motion triggers a flag instantly.</p><div class="sbadge">PASSIVE · ALWAYS ON</div></div>
+      <div class="sc" id="sg2"><span class="si">🎙</span><div class="sn">AUDIO</div><p class="sd2">On-device audio pattern analysis. No recording, no cloud upload. Detects screaming frequencies, distress vocal patterns, and sudden silence after conversation. Edge processing only.</p><div class="sbadge">EDGE · NO RECORDING</div></div>
+      <div class="sc" id="sg3"><span class="si">🧭</span><div class="sn">ROUTE</div><p class="sd2">Real-time GPS tracking compares active route against booked destination. Significant deviation, unplanned stops, or U-turns in isolated areas trigger an alert within 90 seconds.</p><div class="sbadge">GPS · REAL-TIME</div></div>
+      <div class="sc" id="sg4"><span class="si">⏱</span><div class="sn">BEHAVIOR</div><p class="sd2">Missed check-in prompts, unusual app inactivity during rides, and abnormal silence during expected active periods. Behavioral deviation from learned norms is a strong distress signal.</p><div class="sbadge">PREDICTIVE · LEARNED</div></div>
+    </div>
+    <div class="hflow" id="hflow">
+      <div class="hfs"><div class="hfn">01</div><h3>SENSE</h3><p>All four signals run passively in the background. No user interaction required. The system is always watching — never intruding into daily activity.</p></div>
+      <div class="hfs"><div class="hfn">02</div><h3>DECIDE</h3><p>A weighted ML model scores each signal. Two correlated signals cross Stage 1 threshold. Three or more signals with high confidence escalate immediately to Stage 2.</p></div>
+      <div class="hfs"><div class="hfn">03</div><h3>ACT</h3><p>Graduated response deploys automatically: silent deterrent first, then family notification, then police dispatch with live GPS coordinates. Zero steps from the passenger.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- S6 DETECTION -->
+<section id="s6">
+  <div class="inn">
+    <p class="stag">05 / DETECTION IN ACTION</p>
+    <h2 class="sh2">Real-time <em>threat analysis.</em></h2>
+    <div class="dlayout">
+      <div class="dl" id="dl">
+        <div class="ahud">
+          <div class="htop"><div class="hlbl">SAHAAY // THREAT MONITOR</div><div class="halt">⬤ ALERT ACTIVE</div></div>
+          <div class="fr"><div class="fk">G-MOTION</div><div class="fbw"><div class="fb" style="width:96%"></div></div><div class="fst fsa">96% ANOMALY</div></div>
+          <div class="fr"><div class="fk">AUDIO</div><div class="fbw"><div class="fb" style="width:88%;background:linear-gradient(90deg,var(--lavender),var(--mauve))"></div></div><div class="fst fsa" style="color:var(--mauve);border-color:rgba(155,107,125,.3)">DISTRESS</div></div>
+          <div class="fr"><div class="fk">ROUTE DEV.</div><div class="fbw"><div class="fb" style="width:100%"></div></div><div class="fst fsa">CONFIRMED</div></div>
+          <div class="fr"><div class="fk">BEHAVIOR</div><div class="fbw"><div class="fb" style="width:38%;background:linear-gradient(90deg,rgba(143,175,159,0.4),var(--sage))"></div></div><div class="fst fso">NOMINAL</div></div>
+          <div class="tscore"><div class="tslbl">THREAT SCORE</div><div><span class="tsn">91</span><span class="tsp">%</span></div></div>
+        </div>
+      </div>
+      <div class="dr dc" id="dr">
+        <p>When <strong>three of four signals</strong> exceed their thresholds simultaneously, the system transitions from monitoring to action in under 800ms from anomaly detection.</p>
+        <p>The passenger does nothing. The phone may be pocket-down, screen-off, or already seized. Sahaay has <strong>already started the response protocol.</strong></p>
+        <p>Each signal is weighted by context: nighttime, isolated GPS coordinates, and high-speed route deviations amplify the threat score automatically — reducing false positives in safe conditions.</p>
+        <div class="dcode">Detection latency: &lt; 800ms<br>False positive target: &lt; 2%<br>Battery overhead: &lt; 3% additional drain<br>On-device processing: 100%</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S7 TIMELINE -->
+<section id="s7">
+  <div class="inn">
+    <p class="stag">06 / GRADUATED RESPONSE</p>
+    <h2 class="sh2">Escalation that<br><em>thinks before it acts.</em></h2>
+    <div class="tlwrap">
+      <div class="tlline"></div>
+      <div class="tli" id="tl1"><div class="tlt">T+0s</div><div class="tldw"><div class="tldot"></div></div><div class="tlcard"><h3>Silent Fake Call</h3><p>The phone rings as if receiving a call from a trusted contact. A scripted voice plays a natural conversation. The attacker hears that someone is expecting the passenger — without any visible alert being triggered.</p><span class="tlb tb1">SILENT DETERRENT</span></div></div>
+      <div class="tli" id="tl2"><div class="tlt">T+30s</div><div class="tldw"><div class="tldot"></div></div><div class="tlcard"><h3>Driver In-App Alert</h3><p>A silent push notification is delivered to the driver's interface flagging passenger distress. The driver is prompted to check in verbally. No visible alarm — no escalation of the attacker's behavior.</p><span class="tlb tb2">DRIVER WARNING</span></div></div>
+      <div class="tli" id="tl3"><div class="tlt">T+30s</div><div class="tldw"><div class="tldot"></div></div><div class="tlcard"><h3>Emergency Contacts Notified</h3><p>Pre-registered family members and trusted contacts receive real-time SMS and app notifications with live GPS coordinates, driver name, vehicle registration number, and ride ID — simultaneously.</p><span class="tlb tb3">FAMILY ALERT</span></div></div>
+      <div class="tli" id="tl4"><div class="tlt">T+60s</div><div class="tldw"><div class="tldot"></div></div><div class="tlcard"><h3>Police Dispatch</h3><p>If the threat score remains elevated and no safety confirmation is received, local authorities are auto-dispatched with the full ride trail: GPS path, driver details, vehicle registration, and timestamped sensor log.</p><span class="tlb tb3">POLICE DISPATCH</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- S8 PRIVACY -->
+<section id="s8">
+  <div class="inn">
+    <p class="stag">07 / PRIVACY & TECHNOLOGY</p>
+    <h2 class="sh2">We detect patterns,<br><em>not conversations.</em></h2>
+    <div class="pgrid2">
+      <div class="pl" id="pl">
+        <div class="pp"><span class="ppic">🔒</span><h3>ZERO RECORDING POLICY</h3><p>Audio is processed entirely on-device using edge ML. No audio is ever uploaded, stored, or transmitted. Sahaay analyzes frequency patterns only — it has no knowledge of words spoken.</p></div>
+        <div class="pp"><span class="ppic">🛡</span><h3>ROLLING WINDOW ANALYSIS</h3><p>All motion, location, and behavioral data is analyzed in a rolling 5-minute window and then discarded. No persistent user profile is ever built. Pattern detection, not surveillance.</p>
+          <div class="wv">
+            <div class="wb" style="height:28px"></div><div class="wb" style="height:46px"></div><div class="wb" style="height:38px"></div><div class="wb" style="height:52px"></div><div class="wb" style="height:32px"></div><div class="wb" style="height:48px"></div><div class="wb" style="height:24px"></div><div class="wb" style="height:42px"></div><div class="wb" style="height:36px"></div><div class="wb" style="height:44px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pr" id="pr">
+        <p class="stag" style="margin-bottom:16px">TECH STACK</p>
+        <div class="trow"><span class="tn">G-SENSOR INPUT</span><span class="tsp2">Accelerometer + Gyroscope</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">AUDIO ENGINE</span><span class="tsp2">On-device edge ML model</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">LOCATION LAYER</span><span class="tsp2">GPS + route deviation calc</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">DECISION MODEL</span><span class="tsp2">Weighted multi-signal ML</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">RESPONSE ENGINE</span><span class="tsp2">SMS + Push + API bridge</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">PRIVACY LAYER</span><span class="tsp2">Local-only processing</span><span class="tst">ACTIVE</span></div>
+        <div class="trow"><span class="tn">HARDWARE PROTOTYPE</span><span class="tsp2">Arduino + ESP8266</span><span class="tst">BUILT</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- S9 IMPACT -->
+<section id="s9">
+  <div class="inn">
+    <p class="stag">08 / RESEARCH & IMPACT</p>
+    <h2 class="sh2">Built on data,<br><em>designed for people.</em></h2>
+    <div class="igrid">
+      <div class="ic" id="ic1"><div class="bign">100<span>+</span></div><h3>Survey Respondents</h3><p>Primary research conducted with 100+ respondents across ride-sharing demographics in Indian urban cities. Real data. Real fears.</p></div>
+      <div class="ic" id="ic2"><div class="bign">8<span>/10</span></div><h3>Would Use Sahaay</h3><p>8 in 10 survey respondents confirmed they would actively use a passive automatic safety system if available in their ride-sharing app today.</p></div>
+      <div class="ic" id="ic3"><div class="bign">0<span>taps</span></div><h3>User Interaction Required</h3><p>Zero deliberate user actions are needed to trigger Sahaay's emergency protocol. The system acts before the passenger consciously can.</p></div>
+    </div>
+    <div class="sban" id="sban">
+      <div class="sbi"><div class="sbn">78%</div><div class="sbl">REPORT ANXIETY<br>RIDING ALONE AT NIGHT</div></div>
+      <div class="sbi"><div class="sbn">63%</div><div class="sbl">HAVE FELT UNSAFE<br>IN A RIDE AT LEAST ONCE</div></div>
+      <div class="sbi"><div class="sbn">91%</div><div class="sbl">PREFER PASSIVE DETECTION<br>OVER MANUAL SOS</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- S10 CTA -->
+<section id="s10">
+  <div class="inn" style="text-align:center">
+    <p class="cpre" id="cpre">// SAHAAY — END OF PRESENTATION</p>
+    <h1 class="ch1" id="ch1"><em>Every journey.</em><br>Protected.</h1>
+    <p class="cp" id="cp">Sahaay doesn't ask you to be braver.<br>It makes bravery irrelevant.</p>
+    <button class="cbtn" id="cbtn" onclick="alert('Thank you for experiencing SAHAAY.\n\nTeam Sahaay — MIT-ADT University, Pune\nMade by Om Kailas More')"><span>EXPERIENCE SAHAAY</span></button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="fg">
+    <div class="fbrand">
+      <span class="nl">SAHAAY</span>
+      <p>An intelligent multi-signal passive emergency detection system for ride-sharing passenger safety. Design Thinking Project — MIT-ADT University, School of Computing, Pune.</p>
+    </div>
+    <div class="fcol">
+      <h4>TEAM SAHAAY</h4>
+      <div class="tm"><div class="tma">O</div><div><div class="tmn hi">Om Kailas More</div><div class="tmr">LEAD DEVELOPER & DESIGNER</div></div></div>
+      <div class="tm"><div class="tma">T</div><div><div class="tmn">Team Member</div><div class="tmr">RESEARCHER</div></div></div>
+      <div class="tm"><div class="tma">T</div><div><div class="tmn">Team Member</div><div class="tmr">UX & PROTOTYPE</div></div></div>
+    </div>
+    <div class="fcol">
+      <h4>PROJECT SCOPE</h4>
+      <div style="font-family:var(--body);font-size:11px;color:var(--muted2);line-height:2.6;letter-spacing:1.5px;font-weight:300">
+        <div style="color:var(--sage)">EMPATHIZE ✓</div>
+        <div style="color:var(--sage)">DEFINE ✓</div>
+        <div style="color:var(--sage)">IDEATE ✓</div>
+        <div style="color:var(--sage)">PROTOTYPE ✓</div>
+        <div>TEST — IN PROGRESS</div>
+      </div>
+    </div>
+  </div>
+  <div class="fbot">
+    <div>MADE BY <span>OM KAILAS MORE</span> — TEAM SAHAAY — MIT-ADT UNIVERSITY 2024</div>
+    <div>DESIGN THINKING PROJECT // CS + ENGINEERING</div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+// ── CURSOR ──
+const cd=document.getElementById('cd'),cr=document.getElementById('cr');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cd.style.left=mx+'px';cd.style.top=my+'px'});
+(function rl(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;cr.style.left=rx+'px';cr.style.top=ry+'px';requestAnimationFrame(rl)})();
+document.querySelectorAll('button,a,.sc,.tlcard,.pc,.ic').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('ch'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('ch'));
+});
+
+// ── LOADER ──
+const lb=document.getElementById('lb'),lt=document.getElementById('lt');
+const msgs=['INITIALISING','LOADING SENSORS','CALIBRATING AI','READY'];
+let p=0;
+const iv=setInterval(()=>{
+  p=Math.min(p+Math.random()*16+5,100);
+  lb.style.width=p+'%';
+  lt.textContent=msgs[Math.min(Math.floor(p/26),3)];
+  if(p>=100){clearInterval(iv);setTimeout(()=>{document.getElementById('loader').classList.add('out');heroIn()},600)}
+},80);
+
+function heroIn(){
+  gsap.timeline()
+    .to('#he',{opacity:1,duration:.7,ease:'power2.out'})
+    .to('#hh',{opacity:1,y:0,duration:1.1,ease:'power3.out'},'-=.2')
+    .to('#hd',{opacity:1,y:0,duration:.9,ease:'power2.out'},'-=.5')
+    .to('#hm',{opacity:1,y:0,duration:.8,ease:'power2.out'},'-=.4');
+}
+
+// ── NAV SCROLL ──
+ScrollTrigger.create({start:'top -60',onUpdate:s=>{
+  document.getElementById('nav').classList.toggle('scrolled',s.progress>.01);
+}});
+
+// ── SCROLL ANIMATIONS ──
+const ST=ScrollTrigger;
+function sr(el,props,trg,s){
+  gsap.to(el,{...props,scrollTrigger:{trigger:trg||el,start:'top 88%',end:'top 52%',scrub:s||.6}});
+}
+['#pc1','#pc2','#pc3','#pc4'].forEach(id=>sr(id,{opacity:1,y:0}));
+sr('#pst',{opacity:1,y:0});
+['#fs1','#fs2','#fs3','#fs4'].forEach(id=>sr(id,{opacity:1,x:0}));
+sr('#phv',{opacity:1,scale:1,rotateY:0},'#phv',.9);
+document.querySelectorAll('.bl').forEach((el,i)=>{
+  gsap.to(el,{opacity:1,y:0,duration:.7,scrollTrigger:{trigger:'#bel',start:'top 80%',end:'top 36%',scrub:.4+i*.05}});
+});
+sr('#bsub',{opacity:1},'#bsub');
+sr('#bmean',{opacity:1,y:0},'#bmean');
+sr('#bdesc',{opacity:1},'#bdesc');
+['#sg1','#sg2','#sg3','#sg4'].forEach(id=>sr(id,{opacity:1,y:0}));
+sr('#hflow',{opacity:1,y:0},'#hflow');
+sr('#dl',{opacity:1,x:0},'#dl',.9);
+sr('#dr',{opacity:1,x:0},'#dr',.9);
+['#tl1','#tl2','#tl3','#tl4'].forEach(id=>sr(id,{opacity:1,x:0}));
+sr('#pl',{opacity:1,y:0},'#pl',.8);
+sr('#pr',{opacity:1,y:0},'#pr',.8);
+['#ic1','#ic2','#ic3'].forEach(id=>sr(id,{opacity:1,y:0}));
+sr('#sban',{opacity:1,y:0},'#sban');
+sr('#cpre',{opacity:1},'#cpre');
+sr('#ch1',{opacity:1,y:0},'#ch1',.8);
+sr('#cp',{opacity:1},'#cp');
+sr('#cbtn',{opacity:1},'#cbtn');
+
+// ═══════════════════════════════════════════════════
+// THREE.JS — AWWWARDS-LEVEL GUARDIAN ORB
+// A breathing, morphing protective shield that:
+// • floats & breathes in hero section
+// • morphs into a network of protection rings on scroll
+// • orbiting particles like guardian spirits
+// ═══════════════════════════════════════════════════
+(function(){
+  const canvas=document.getElementById('three-canvas');
+  const W=window.innerWidth,H=window.innerHeight;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(W,H);
+  renderer.setClearColor(0x000000,0);
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(55,W/H,0.1,100);
+  camera.position.set(0,0,5);
+
+  // ── GRADIENT BACKGROUND MESH ──
+  // Subtle pastel gradient behind everything
+  const bgGeo=new THREE.PlaneGeometry(30,20);
+  const bgMat=new THREE.ShaderMaterial({
+    uniforms:{uTime:{value:0},uScroll:{value:0}},
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`
+      uniform float uTime;
+      uniform float uScroll;
+      varying vec2 vUv;
+      void main(){
+        vec3 c1=vec3(0.98,0.95,0.97);
+        vec3 c2=vec3(0.96,0.91,0.94);
+        vec3 c3=vec3(0.99,0.97,0.98);
+        float n=sin(vUv.x*3.+uTime*.3)*0.5+0.5;
+        float m=cos(vUv.y*2.+uTime*.2)*0.5+0.5;
+        vec3 col=mix(mix(c1,c2,n),c3,m*0.4);
+        // Subtle scroll color shift
+        col=mix(col,vec3(0.96,0.93,0.96),uScroll*0.15);
+        gl_FragColor=vec4(col,1.);
+      }
+    `,
+    depthWrite:false,side:THREE.DoubleSide
+  });
+  const bgMesh=new THREE.Mesh(bgGeo,bgMat);
+  bgMesh.position.z=-3;
+  scene.add(bgMesh);
+
+  // ── MAIN GUARDIAN ORB — morphing icosphere ──
+  const orbGeo=new THREE.IcosahedronGeometry(1.4,6);
+  // Store original positions for morphing
+  const origPos=new Float32Array(orbGeo.attributes.position.array);
+  
+  const orbMat=new THREE.ShaderMaterial({
+    uniforms:{
+      uTime:{value:0},
+      uMorph:{value:0},
+      uScroll:{value:0},
+      uMouse:{value:new THREE.Vector2(0,0)}
+    },
+    vertexShader:`
+      uniform float uTime;
+      uniform float uMorph;
+      uniform float uScroll;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying float vNoise;
+      
+      // Simplex-ish noise
+      float hash(vec3 p){
+        p=fract(p*vec3(127.1,311.7,74.7));
+        p+=dot(p,p+19.19);
+        return fract(p.x*p.y*p.z);
+      }
+      float noise(vec3 p){
+        vec3 i=floor(p);
+        vec3 f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),
+                       mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
+                       mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+      }
+      
+      void main(){
+        vNormal=normal;
+        vec3 p=position;
+        
+        // Breathing morph
+        float breathe=sin(uTime*0.9)*0.5+0.5;
+        float n=noise(p*2.2+uTime*0.3)*0.18;
+        float n2=noise(p*4.5-uTime*0.2)*0.07;
+        
+        // Scroll-driven shield flatten → expand
+        float shield=sin(uTime*0.5)*0.04+noise(p*3.+uTime*0.15)*0.12;
+        
+        vec3 displaced=p*(1.+n+n2+breathe*0.06+shield);
+        
+        // On scroll: push outward like a protective expand
+        displaced*=(1.+uScroll*0.15);
+        
+        vPos=displaced;
+        vNoise=n+n2;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(displaced,1.);
+      }
+    `,
+    fragmentShader:`
+      uniform float uTime;
+      uniform float uScroll;
+      uniform vec2 uMouse;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying float vNoise;
+      
+      void main(){
+        // Rose-gold to lavender gradient on the sphere
+        vec3 roseGold=vec3(0.90,0.60,0.68);
+        vec3 lavender=vec3(0.80,0.70,0.82);
+        vec3 peach=vec3(0.96,0.82,0.86);
+        vec3 blush=vec3(0.95,0.76,0.82);
+        
+        float t=vPos.y*0.5+0.5;
+        float s=vPos.x*0.3+vNoise*0.8;
+        
+        vec3 col=mix(lavender,roseGold,t);
+        col=mix(col,peach,vNoise*1.2);
+        
+        // Fresnel rim glow
+        vec3 viewDir=normalize(cameraPosition-vPos);
+        float fresnel=1.-max(dot(normalize(vNormal),viewDir),0.);
+        fresnel=pow(fresnel,2.2);
+        
+        vec3 rimCol=mix(blush,vec3(0.95,0.88,0.92),uScroll);
+        col=mix(col,rimCol,fresnel*0.7);
+        
+        // Inner luminosity
+        float lum=dot(normalize(vNormal),normalize(vec3(0.5,1.,0.8)));
+        col+=lum*0.12;
+        
+        // Subtle alpha — translucent gem
+        float alpha=mix(0.55,0.75,fresnel)+0.1*vNoise;
+        alpha=clamp(alpha,0.,1.);
+        
+        gl_FragColor=vec4(col,alpha*0.82);
+      }
+    `,
+    transparent:true,
+    side:THREE.FrontSide,
+    depthWrite:false
+  });
+  const orb=new THREE.Mesh(orbGeo,orbMat);
+  orb.position.set(2.5,0,0);
+  scene.add(orb);
+
+  // ── INNER GLOW SPHERE ──
+  const innerGeo=new THREE.IcosahedronGeometry(1.15,4);
+  const innerMat=new THREE.ShaderMaterial({
+    uniforms:{uTime:{value:0}},
+    vertexShader:`uniform float uTime;varying vec3 vN;float hash(vec3 p){p=fract(p*vec3(127.1,311.7,74.7));p+=dot(p,p+19.19);return fract(p.x*p.y*p.z);}float noise(vec3 p){vec3 i=floor(p);vec3 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}void main(){vN=normal;vec3 p=position*(1.+noise(position*3.+uTime*0.4)*0.08+sin(uTime*0.7)*0.04);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader:`uniform float uTime;varying vec3 vN;void main(){vec3 a=vec3(0.98,0.88,0.92);vec3 b=vec3(0.90,0.78,0.88);float t=vN.y*0.5+0.5;vec3 c=mix(b,a,t);vec3 vd=normalize(cameraPosition-vN);float fr=1.-max(dot(normalize(vN),vd),0.);gl_FragColor=vec4(c,0.12+fr*0.1);}`,
+    transparent:true,side:THREE.BackSide,depthWrite:false
+  });
+  const innerOrb=new THREE.Mesh(innerGeo,innerMat);
+  innerOrb.position.copy(orb.position);
+  scene.add(innerOrb);
+
+  // ── ORBITAL RINGS — Protection circles ──
+  const rings=[];
+  for(let i=0;i<3;i++){
+    const r=1.7+i*0.28;
+    const rGeo=new THREE.TorusGeometry(r,0.006+i*0.002,8,180);
+    const rMat=new THREE.MeshBasicMaterial({
+      color:new THREE.Color(i===0?0xE8A0B0:i===1?0xC4A8C0:0xD4B0B8),
+      transparent:true,
+      opacity:0.35-i*0.08
+    });
+    const ring=new THREE.Mesh(rGeo,rMat);
+    ring.rotation.x=Math.PI/2+(i-1)*0.4;
+    ring.rotation.y=i*0.5;
+    ring.position.copy(orb.position);
+    scene.add(ring);
+    rings.push({mesh:ring,speed:0.003+i*0.002,axis:new THREE.Vector3(Math.sin(i*1.2),Math.cos(i*0.8),Math.sin(i*0.5)).normalize()});
+  }
+
+  // ── GUARDIAN PARTICLES ──
+  const PCOUNT=180;
+  const pGeo=new THREE.BufferGeometry();
+  const pPos=new Float32Array(PCOUNT*3);
+  const pPhase=new Float32Array(PCOUNT);
+  const pRadius=new Float32Array(PCOUNT);
+  const pSpeed=new Float32Array(PCOUNT);
+  const pOrbit=new Float32Array(PCOUNT); // orbital angle
+  
+  for(let i=0;i<PCOUNT;i++){
+    const theta=Math.random()*Math.PI*2;
+    const phi=Math.acos(2*Math.random()-1);
+    const r=2.0+Math.random()*1.8;
+    pPos[i*3]=Math.sin(phi)*Math.cos(theta)*r;
+    pPos[i*3+1]=Math.sin(phi)*Math.sin(theta)*r;
+    pPos[i*3+2]=Math.cos(phi)*r;
+    pPhase[i]=Math.random()*Math.PI*2;
+    pRadius[i]=r;
+    pSpeed[i]=0.003+Math.random()*0.008;
+    pOrbit[i]=theta;
+  }
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  pGeo.setAttribute('phase',new THREE.BufferAttribute(pPhase,1));
+  
+  const pMat=new THREE.ShaderMaterial({
+    uniforms:{uTime:{value:0},uScroll:{value:0}},
+    vertexShader:`
+      attribute float phase;
+      uniform float uTime;
+      uniform float uScroll;
+      varying float vAlpha;
+      void main(){
+        vec3 p=position;
+        // Gentle float
+        p.y+=sin(uTime*0.8+phase)*0.12;
+        p.x+=cos(uTime*0.5+phase*1.3)*0.08;
+        // Scroll: particles spiral inward/expand
+        p*=(1.+uScroll*0.25);
+        vAlpha=0.4+0.5*sin(uTime*1.5+phase);
+        gl_PointSize=mix(2.,4.,vAlpha)*(600./length(cameraPosition-p));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }
+    `,
+    fragmentShader:`
+      varying float vAlpha;
+      void main(){
+        float d=length(gl_PointCoord-0.5)*2.;
+        if(d>1.)discard;
+        float a=smoothstep(1.,0.,d)*vAlpha;
+        vec3 col=mix(vec3(0.91,0.72,0.78),vec3(0.80,0.68,0.85),vAlpha);
+        gl_FragColor=vec4(col,a*0.7);
+      }
+    `,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+  });
+  const particles=new THREE.Points(pGeo,pMat);
+  particles.position.copy(orb.position);
+  scene.add(particles);
+
+  // ── FLOATING DNA-LIKE PROTECTION HELIX ──
+  // Two intertwining curves representing continuous protection
+  const helixPoints1=[],helixPoints2=[];
+  for(let i=0;i<120;i++){
+    const t=i/120*Math.PI*4;
+    const r=0.4;
+    helixPoints1.push(new THREE.Vector3(Math.cos(t)*r,t*0.18-1.1,Math.sin(t)*r));
+    helixPoints2.push(new THREE.Vector3(Math.cos(t+Math.PI)*r,t*0.18-1.1,Math.sin(t+Math.PI)*r));
+  }
+  const hCurve1=new THREE.CatmullRomCurve3(helixPoints1);
+  const hCurve2=new THREE.CatmullRomCurve3(helixPoints2);
+  const hGeo1=new THREE.TubeGeometry(hCurve1,120,0.018,6,false);
+  const hGeo2=new THREE.TubeGeometry(hCurve2,120,0.018,6,false);
+  const hMat=new THREE.MeshBasicMaterial({color:0xE8A0B0,transparent:true,opacity:0.55});
+  const hMat2=new THREE.MeshBasicMaterial({color:0xC4A8C0,transparent:true,opacity:0.45});
+  const helix1=new THREE.Mesh(hGeo1,hMat);
+  const helix2=new THREE.Mesh(hGeo2,hMat2);
+  const helixGroup=new THREE.Group();
+  helixGroup.add(helix1);helixGroup.add(helix2);
+  helixGroup.position.set(-2.2,0,0);
+  scene.add(helixGroup);
+
+  // ── FLOATING SHIELD HEXAGONS ──
+  const hexes=[];
+  for(let i=0;i<6;i++){
+    const angle=i/6*Math.PI*2;
+    const hexGeo=new THREE.CylinderGeometry(0.12,0.12,0.02,6);
+    const hexMat=new THREE.MeshBasicMaterial({
+      color:new THREE.Color().setHSL(0.93+i*0.02,0.4,0.85),
+      transparent:true,opacity:0.4+i*0.04,wireframe:i%2===0
+    });
+    const hex=new THREE.Mesh(hexGeo,hexMat);
+    hex.position.set(Math.cos(angle)*2.6,Math.sin(angle)*1.8,Math.sin(angle)*0.5);
+    hex.rotation.x=Math.random()*Math.PI;
+    scene.add(hex);
+    hexes.push({mesh:hex,angle,phase:i/6*Math.PI*2,speed:0.004+Math.random()*0.003});
+  }
+
+  // ── SCROLL STATE ──
+  let scrollY=0,targetScroll=0;
+  window.addEventListener('scroll',()=>{targetScroll=window.scrollY/Math.max(document.body.scrollHeight-window.innerHeight,1)});
+
+  // ── MOUSE ──
+  let mouseX=0,mouseY=0;
+  window.addEventListener('mousemove',e=>{mouseX=(e.clientX/window.innerWidth-0.5)*2;mouseY=-(e.clientY/window.innerHeight-0.5)*2});
+
+  // ── RESIZE ──
+  window.addEventListener('resize',()=>{
+    const w=window.innerWidth,h=window.innerHeight;
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    renderer.setSize(w,h);
+  });
+
+  // ── ANIMATE ──
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t+=0.016;
+    scrollY+=(targetScroll-scrollY)*0.06;
+
+    // Update uniforms
+    orbMat.uniforms.uTime.value=t;
+    orbMat.uniforms.uScroll.value=scrollY;
+    orbMat.uniforms.uMouse.value.set(mouseX,mouseY);
+    innerMat.uniforms.uTime.value=t;
+    pMat.uniforms.uTime.value=t;
+    pMat.uniforms.uScroll.value=scrollY;
+    bgMat.uniforms.uTime.value=t;
+    bgMat.uniforms.uScroll.value=scrollY;
+
+    // Orb gentle float + mouse follow
+    orb.position.y=Math.sin(t*0.6)*0.12+mouseY*0.08;
+    orb.position.x=2.5+mouseX*0.06;
+    orb.rotation.y=t*0.08;
+    orb.rotation.x=t*0.04;
+    innerOrb.position.copy(orb.position);
+    particles.position.copy(orb.position);
+
+    // Orb scroll: drift left and fade slightly on scroll
+    orb.position.x=2.5-scrollY*1.5+mouseX*0.06;
+    const orbScale=1-scrollY*0.2;
+    orb.scale.setScalar(Math.max(orbScale,0.5));
+    innerOrb.scale.copy(orb.scale);
+    particles.scale.copy(orb.scale);
+
+    // Rings
+    rings.forEach((r,i)=>{
+      r.mesh.position.copy(orb.position);
+      r.mesh.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(r.axis,t*r.speed*40),0.02);
+      r.mesh.material.opacity=(0.35-i*0.08)*(1-scrollY*0.5);
+    });
+
+    // Helix rotation
+    helixGroup.rotation.y=t*0.2;
+    helixGroup.position.x=-2.2+scrollY*0.8;
+    helixGroup.position.y=Math.sin(t*0.4)*0.1;
+
+    // Hexagons orbit
+    hexes.forEach((h,i)=>{
+      h.angle+=h.speed*(1+scrollY*0.5);
+      h.mesh.position.x=Math.cos(h.angle)*2.6+scrollY*(i%2===0?-1.5:1.5);
+      h.mesh.position.y=Math.sin(h.angle+h.phase)*1.8+Math.sin(t*0.5+h.phase)*0.1;
+      h.mesh.rotation.z+=0.01;
+      h.mesh.material.opacity=(0.35+Math.sin(t*1.2+h.phase)*0.15)*(1-scrollY*0.6);
+    });
+
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
